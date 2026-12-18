@@ -17,7 +17,6 @@ export class GameScene extends Phaser.Scene {
   private echoKey!: any;
   private statusText!: any;
   private worldData!: WorldData;
-  private seedText!: any;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -69,7 +68,7 @@ export class GameScene extends Phaser.Scene {
       padding: { x: 8, y: 4 }
     }).setScrollFactor(0).setDepth(100);
 
-    this.seedText = this.add.text(16, 70, `Seed: ${this.worldData.seed}`, {
+    this.add.text(16, 70, `Seed: ${this.worldData.seed}`, {
       fontSize: '12px',
       color: '#aaaaaa',
       fontFamily: 'monospace',

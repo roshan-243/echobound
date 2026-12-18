@@ -86,7 +86,7 @@ export class WorldGenerator {
     if (gy > 0) neighbors.push(index - gridSize);
     if (gy < gridSize - 1 && index + gridSize < rooms.length) neighbors.push(index + gridSize);
 
-    return neighbors.filter(n => this.rng() > 0.3); // randomly drop some connections
+    return neighbors.filter(_n => this.rng() > 0.3); // randomly drop some connections
   }
 
   private ensureConnected(rooms: Room[]): void {
