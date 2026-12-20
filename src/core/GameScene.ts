@@ -46,6 +46,7 @@ export class GameScene extends Phaser.Scene {
   private paused = false;
   private pauseOverlay!: any;
   private pauseText!: any;
+  private minimap!: Minimap;
 
   constructor() {
     super({ key: 'GameScene' });
