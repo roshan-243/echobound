@@ -4,7 +4,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private cursors!: any;
   private wasd!: any;
   private speed: number = 120;
+  private dashSpeed: number = 280;
+  private dashCooldown: number = 0;
   public direction: string = 'down';
+  private spaceKey!: any;
 
   constructor(scene: any, x: number, y: number) {
     super(scene, x, y, 'player');
@@ -22,35 +25,46 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       left: scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
       right: scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D)
     };
+    this.spaceKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   }
 
-  update(): void {
+  update(delta: number = 16): void {
     const body = this.body;
     body.setVelocity(0);
+
+    if (this.dashCooldown > 0) this.dashCooldown -= delta;
 
     const left = this.cursors.left.isDown || this.wasd.left.isDown;
     const right = this.cursors.right.isDown || this.wasd.right.isDown;
     const up = this.cursors.up.isDown || this.wasd.up.isDown;
     const down = this.cursors.down.isDown || this.wasd.down.isDown;
 
+    let moveSpeed = this.speed;
+    if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && this.dashCooldown <= 0) {
+      moveSpeed = this.dashSpeed;
+      this.dashCooldown = 800;
+      this.setTint(0xffffff);
+      this.scene.time.delayedCall(120, () => this.clearTint());
+    }
+
     if (left) {
-      body.setVelocityX(-this.speed);
+      body.setVelocityX(-moveSpeed);
       this.direction = 'left';
     } else if (right) {
-      body.setVelocityX(this.speed);
+      body.setVelocityX(moveSpeed);
       this.direction = 'right';
     }
 
     if (up) {
-      body.setVelocityY(-this.speed);
+      body.setVelocityY(-moveSpeed);
       this.direction = 'up';
     } else if (down) {
-      body.setVelocityY(this.speed);
+      body.setVelocityY(moveSpeed);
       this.direction = 'down';
     }
 
     if (body.velocity.x !== 0 && body.velocity.y !== 0) {
-      body.velocity.normalize().scale(this.speed);
+      body.velocity.normalize().scale(moveSpeed);
     }
   }
 }

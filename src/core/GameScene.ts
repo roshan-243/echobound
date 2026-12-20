@@ -72,11 +72,11 @@ export class GameScene extends Phaser.Scene {
     this.placeEnemies();
 
     // UI
-    this.statusText = this.add.text(16, 16, 'ECHOBOUND V0.4\nWASD: Move | Q: Echo', {
-      fontSize: '14px',
+    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash', {
+      fontSize: '13px',
       color: '#88ffff',
       fontFamily: 'monospace',
-      backgroundColor: '#000000aa',
+      backgroundColor: '#000000cc',
       padding: { x: 8, y: 4 }
     }).setScrollFactor(0).setDepth(100);
 
@@ -97,8 +97,8 @@ export class GameScene extends Phaser.Scene {
     }).setScrollFactor(0).setDepth(100);
   }
 
-  update(time: number): void {
-    this.player.update();
+  update(time: number, delta: number): void {
+    this.player.update(delta);
     this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction);
 
     if (this.echoGhost.isActive()) {
@@ -110,6 +110,16 @@ export class GameScene extends Phaser.Scene {
     // Update enemies
     this.enemies.forEach(enemy => enemy.update());
 
+    // Player-enemy collision (simple knockback)
+    this.enemies.forEach(enemy => {
+      if (this.physics.overlap(this.player, enemy)) {
+        const dx = this.player.x - enemy.x;
+        const dy = this.player.y - enemy.y;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        this.player.body.setVelocity(dx / len * 200, dy / len * 200);
+      }
+    });
+
     // Check collectibles
     this.collectibles.forEach(collectible => {
       if (this.physics.overlap(this.player, collectible)) {
@@ -117,6 +127,7 @@ export class GameScene extends Phaser.Scene {
         if (type) {
           this.inventory.add(type);
           this.inventoryText.setText(`Shards: ${this.inventory.get('shard')}`);
+          this.cameras.main.flash(100, 136, 255, 255);
         }
       }
     });
@@ -125,9 +136,9 @@ export class GameScene extends Phaser.Scene {
       if (this.echoSystem.hasRecording() && !this.echoGhost.isActive()) {
         const frames = this.echoSystem.getBuffer();
         this.echoGhost.play(frames, () => {
-          this.statusText.setText('ECHOBOUND V0.4\nWASD: Move | Q: Echo\nEcho finished.');
+          this.statusText.setText('ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash');
         });
-        this.statusText.setText('ECHOBOUND V0.4\nWASD: Move | Q: Echo\nEcho playing...');
+        this.statusText.setText('ECHOBOUND\nEcho playing...');
       }
     }
   }
