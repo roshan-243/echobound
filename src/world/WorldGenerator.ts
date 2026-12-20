@@ -1,3 +1,9 @@
+/**
+ * WorldGenerator — inspired by rot.js Map.Uniform
+ * Places non-overlapping rooms, then connects them with corridors.
+ * License note: Algorithm ideas from rot.js (BSD-3-Clause). Implementation is original.
+ */
+
 export interface Room {
   id: number;
   x: number;
@@ -27,73 +33,80 @@ export class WorldGenerator {
     this.rng = this.mulberry32(this.seed);
   }
 
-  generate(roomCount: number = 7): WorldData {
-    const rooms: Room[] = [];
+  generate(roomCount: number = 8): WorldData {
     const tileSize = 32;
-    const gridSize = Math.ceil(Math.sqrt(roomCount));
+    const mapW = 48;
+    const mapH = 36;
+    const tiles: number[][] = Array.from({ length: mapH }, () => Array(mapW).fill(0));
+    const rooms: Room[] = [];
 
-    // Place rooms on a grid with spacing for corridors
-    for (let i = 0; i < roomCount; i++) {
-      const gx = i % gridSize;
-      const gy = Math.floor(i / gridSize);
-      const width = 7 + Math.floor(this.rng() * 4);
-      const height = 5 + Math.floor(this.rng() * 3);
+    // Place rooms (rot.js Uniform style: random attempts, reject overlaps)
+    let attempts = 0;
+    while (rooms.length < roomCount && attempts < roomCount * 20) {
+      attempts++;
+      const w = 5 + Math.floor(this.rng() * 5);
+      const h = 4 + Math.floor(this.rng() * 4);
+      const x = 2 + Math.floor(this.rng() * (mapW - w - 4));
+      const y = 2 + Math.floor(this.rng() * (mapH - h - 4));
 
-      rooms.push({
-        id: i,
-        x: gx * 16 + 3,
-        y: gy * 14 + 3,
-        width,
-        height,
-        type: i === 0 ? 'start' : i === roomCount - 1 ? 'exit' : (this.rng() > 0.45 ? 'puzzle' : 'empty'),
+      if (this.overlaps(rooms, x, y, w, h)) continue;
+
+      const room: Room = {
+        id: rooms.length,
+        x, y, width: w, height: h,
+        type: rooms.length === 0 ? 'start' : (rooms.length === roomCount - 1 ? 'exit' : (this.rng() > 0.5 ? 'puzzle' : 'empty')),
         connections: []
-      });
-    }
+      };
+      rooms.push(room);
 
-    // Build connections
-    for (let i = 0; i < rooms.length; i++) {
-      const neighbors = this.getNeighbors(i, rooms, gridSize);
-      neighbors.forEach(n => {
-        if (!rooms[i].connections.includes(n)) {
-          rooms[i].connections.push(n);
-          rooms[n].connections.push(i);
-        }
-      });
-    }
-    this.ensureConnected(rooms);
-
-    // Create tile grid large enough for rooms + corridors
-    const maxX = Math.max(...rooms.map(r => r.x + r.width)) + 6;
-    const maxY = Math.max(...rooms.map(r => r.y + r.height)) + 6;
-    const tiles: number[][] = Array.from({ length: maxY }, () => Array(maxX).fill(0));
-
-    // Carve rooms
-    rooms.forEach(room => {
-      for (let ry = room.y; ry < room.y + room.height; ry++) {
-        for (let rx = room.x; rx < room.x + room.width; rx++) {
-          if (ry >= 0 && ry < maxY && rx >= 0 && rx < maxX) {
-            tiles[ry][rx] = 1;
-          }
+      // Carve room
+      for (let ry = y; ry < y + h; ry++) {
+        for (let rx = x; rx < x + w; rx++) {
+          tiles[ry][rx] = 1;
         }
       }
-    });
+    }
 
-    // Carve corridors between connected rooms
-    rooms.forEach(room => {
-      room.connections.forEach(connId => {
-        if (connId > room.id) this.carveCorridor(tiles, room, rooms[connId]);
-      });
-    });
+    // Connect rooms with corridors (nearest-neighbor style, then ensure connectivity)
+    for (let i = 0; i < rooms.length - 1; i++) {
+      const a = rooms[i];
+      const b = rooms[i + 1];
+      this.carveCorridor(tiles, a, b);
+      a.connections.push(b.id);
+      b.connections.push(a.id);
+    }
+
+    // Extra random connections for variety
+    for (let i = 0; i < rooms.length; i++) {
+      if (this.rng() > 0.6 && rooms.length > 2) {
+        const other = rooms[Math.floor(this.rng() * rooms.length)];
+        if (other.id !== i && !rooms[i].connections.includes(other.id)) {
+          this.carveCorridor(tiles, rooms[i], other);
+          rooms[i].connections.push(other.id);
+          other.connections.push(i);
+        }
+      }
+    }
 
     return {
       seed: this.seed,
       rooms,
       tileSize,
-      width: maxX * tileSize,
-      height: maxY * tileSize,
+      width: mapW * tileSize,
+      height: mapH * tileSize,
       startRoom: rooms[0],
       tiles
     };
+  }
+
+  private overlaps(rooms: Room[], x: number, y: number, w: number, h: number): boolean {
+    const pad = 2;
+    return rooms.some(r =>
+      x < r.x + r.width + pad &&
+      x + w + pad > r.x &&
+      y < r.y + r.height + pad &&
+      y + h + pad > r.y
+    );
   }
 
   private carveCorridor(tiles: number[][], a: Room, b: Room): void {
@@ -102,7 +115,7 @@ export class WorldGenerator {
     const bx = Math.floor(b.x + b.width / 2);
     const by = Math.floor(b.y + b.height / 2);
 
-    // Horizontal then vertical L-shaped corridor
+    // L-shaped corridor (horizontal then vertical)
     const midX = Math.floor((ax + bx) / 2);
     this.carveLine(tiles, ax, ay, midX, ay);
     this.carveLine(tiles, midX, ay, midX, by);
@@ -114,52 +127,17 @@ export class WorldGenerator {
     const dy = Math.sign(y2 - y1);
     let x = x1;
     let y = y1;
+    const h = tiles.length;
+    const w = tiles[0].length;
     while (x !== x2 || y !== y2) {
-      if (y >= 0 && y < tiles.length && x >= 0 && x < tiles[0].length) {
+      if (y >= 0 && y < h && x >= 0 && x < w) {
         tiles[y][x] = 1;
-        // Widen slightly for comfortable passage
-        if (y + 1 < tiles.length) tiles[y + 1][x] = 1;
-        if (x + 1 < tiles[0].length) tiles[y][x + 1] = 1;
+        if (y + 1 < h) tiles[y + 1][x] = 1;
+        if (x + 1 < w) tiles[y][x + 1] = 1;
       }
       if (x !== x2) x += dx;
       else y += dy;
     }
-  }
-
-  private getNeighbors(index: number, rooms: Room[], gridSize: number): number[] {
-    const neighbors: number[] = [];
-    const gx = index % gridSize;
-    const gy = Math.floor(index / gridSize);
-
-    if (gx > 0) neighbors.push(index - 1);
-    if (gx < gridSize - 1 && index + 1 < rooms.length) neighbors.push(index + 1);
-    if (gy > 0) neighbors.push(index - gridSize);
-    if (gy < gridSize - 1 && index + gridSize < rooms.length) neighbors.push(index + gridSize);
-
-    return neighbors.filter(_n => this.rng() > 0.25);
-  }
-
-  private ensureConnected(rooms: Room[]): void {
-    const visited = new Set<number>();
-    const stack = [0];
-    visited.add(0);
-
-    while (stack.length > 0) {
-      const current = stack.pop()!;
-      rooms[current].connections.forEach(n => {
-        if (!visited.has(n)) {
-          visited.add(n);
-          stack.push(n);
-        }
-      });
-    }
-
-    rooms.forEach((room, i) => {
-      if (!visited.has(i) && i > 0) {
-        room.connections.push(0);
-        rooms[0].connections.push(i);
-      }
-    });
   }
 
   private mulberry32(a: number): () => number {

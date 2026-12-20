@@ -126,7 +126,7 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.player.update(delta);
-    this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction);
+    this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction, this.player.isDashing);
 
     if (this.echoGhost.isActive()) {
       this.echoGhost.update(time);
@@ -137,13 +137,13 @@ export class GameScene extends Phaser.Scene {
     // Update enemies
     this.enemies.forEach(enemy => enemy.update());
 
-    // Player-enemy collision (simple knockback)
+    // Player-enemy collision (knockback with timer)
     this.enemies.forEach(enemy => {
       if (this.physics.overlap(this.player, enemy)) {
         const dx = this.player.x - enemy.x;
         const dy = this.player.y - enemy.y;
         const len = Math.sqrt(dx * dx + dy * dy) || 1;
-        this.player.body.setVelocity(dx / len * 200, dy / len * 200);
+        this.player.applyKnockback(dx / len * 220, dy / len * 220, 180);
       }
     });
 

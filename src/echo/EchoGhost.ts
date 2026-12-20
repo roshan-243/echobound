@@ -13,8 +13,8 @@ export class EchoGhost extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    this.setAlpha(0.5);
-    this.setTint(0x00ffff);
+    this.setAlpha(0.55);
+    this.setTint(0x66ffff);
     this.setSize(12, 12);
     this.setOffset(2, 2);
     this.setImmovable(true);

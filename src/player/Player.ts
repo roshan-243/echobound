@@ -6,7 +6,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private speed: number = 120;
   private dashSpeed: number = 280;
   private dashCooldown: number = 0;
+  private knockbackTimer: number = 0;
   public direction: string = 'down';
+  public isDashing: boolean = false;
   private spaceKey!: any;
 
   constructor(scene: any, x: number, y: number) {
@@ -30,7 +32,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   update(delta: number = 16): void {
     const body = this.body;
+
+    if (this.knockbackTimer > 0) {
+      this.knockbackTimer -= delta;
+      this.isDashing = false;
+      return; // suppress normal movement during knockback
+    }
+
     body.setVelocity(0);
+    this.isDashing = false;
 
     if (this.dashCooldown > 0) this.dashCooldown -= delta;
 
@@ -43,6 +53,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && this.dashCooldown <= 0) {
       moveSpeed = this.dashSpeed;
       this.dashCooldown = 800;
+      this.isDashing = true;
       this.setTint(0xffffff);
       this.scene.time.delayedCall(120, () => this.clearTint());
     }
@@ -66,5 +77,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (body.velocity.x !== 0 && body.velocity.y !== 0) {
       body.velocity.normalize().scale(moveSpeed);
     }
+  }
+
+  applyKnockback(vx: number, vy: number, duration: number = 200): void {
+    this.knockbackTimer = duration;
+    this.body.setVelocity(vx, vy);
   }
 }

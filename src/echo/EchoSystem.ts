@@ -3,6 +3,7 @@ export interface EchoFrame {
   x: number;
   y: number;
   direction: string;
+  dashing?: boolean;
 }
 
 export class EchoSystem {
@@ -14,14 +15,13 @@ export class EchoSystem {
 
   constructor() {}
 
-  update(time: number, x: number, y: number, direction: string): void {
+  update(time: number, x: number, y: number, direction: string, dashing: boolean = false): void {
     if (!this.recording) return;
 
     if (time - this.lastRecordTime >= this.recordInterval) {
-      this.buffer.push({ timestamp: time, x, y, direction });
+      this.buffer.push({ timestamp: time, x, y, direction, dashing });
       this.lastRecordTime = time;
 
-      // Trim buffer to keep only last 8 seconds
       const cutoff = time - this.maxDuration;
       while (this.buffer.length > 0 && this.buffer[0].timestamp < cutoff) {
         this.buffer.shift();
