@@ -6,6 +6,9 @@ import { EchoGhost } from '../echo/EchoGhost';
 import { PressurePlate } from '../puzzles/PressurePlate';
 import { Door } from '../puzzles/Door';
 import { WorldGenerator, WorldData } from '../world/WorldGenerator';
+import { Inventory } from '../inventory/Inventory';
+import { Collectible } from '../inventory/Collectible';
+import { Enemy } from '../enemies/Enemy';
 
 export class GameScene extends Phaser.Scene {
   private player!: any;
@@ -17,6 +20,10 @@ export class GameScene extends Phaser.Scene {
   private echoKey!: any;
   private statusText!: any;
   private worldData!: WorldData;
+  private inventory!: Inventory;
+  private collectibles: Collectible[] = [];
+  private enemies: Enemy[] = [];
+  private inventoryText!: any;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -59,8 +66,13 @@ export class GameScene extends Phaser.Scene {
     // Place puzzles in puzzle rooms
     this.placePuzzles();
 
+    // Inventory and collectibles
+    this.inventory = new Inventory();
+    this.placeCollectibles();
+    this.placeEnemies();
+
     // UI
-    this.statusText = this.add.text(16, 16, 'ECHOBOUND V0.3\nWASD: Move | Q: Echo', {
+    this.statusText = this.add.text(16, 16, 'ECHOBOUND V0.4\nWASD: Move | Q: Echo', {
       fontSize: '14px',
       color: '#88ffff',
       fontFamily: 'monospace',
@@ -68,17 +80,17 @@ export class GameScene extends Phaser.Scene {
       padding: { x: 8, y: 4 }
     }).setScrollFactor(0).setDepth(100);
 
-    this.add.text(16, 70, `Seed: ${this.worldData.seed}`, {
+    this.inventoryText = this.add.text(16, 70, 'Shards: 0', {
       fontSize: '12px',
-      color: '#aaaaaa',
+      color: '#ffff88',
       fontFamily: 'monospace',
       backgroundColor: '#000000aa',
       padding: { x: 6, y: 3 }
     }).setScrollFactor(0).setDepth(100);
 
-    this.add.text(16, 100, 'Procedural world.\nAdd ?seed=123 to URL.', {
+    this.add.text(16, 100, `Seed: ${this.worldData.seed}`, {
       fontSize: '11px',
-      color: '#888888',
+      color: '#aaaaaa',
       fontFamily: 'monospace',
       backgroundColor: '#000000aa',
       padding: { x: 6, y: 3 }
@@ -95,13 +107,27 @@ export class GameScene extends Phaser.Scene {
 
     this.plates.forEach(plate => plate.checkOverlap(this.player, this.echoGhost));
 
+    // Update enemies
+    this.enemies.forEach(enemy => enemy.update());
+
+    // Check collectibles
+    this.collectibles.forEach(collectible => {
+      if (this.physics.overlap(this.player, collectible)) {
+        const type = collectible.collect();
+        if (type) {
+          this.inventory.add(type);
+          this.inventoryText.setText(`Shards: ${this.inventory.get('shard')}`);
+        }
+      }
+    });
+
     if (Phaser.Input.Keyboard.JustDown(this.echoKey)) {
       if (this.echoSystem.hasRecording() && !this.echoGhost.isActive()) {
         const frames = this.echoSystem.getBuffer();
         this.echoGhost.play(frames, () => {
-          this.statusText.setText('ECHOBOUND V0.3\nWASD: Move | Q: Echo\nEcho finished.');
+          this.statusText.setText('ECHOBOUND V0.4\nWASD: Move | Q: Echo\nEcho finished.');
         });
-        this.statusText.setText('ECHOBOUND V0.3\nWASD: Move | Q: Echo\nEcho playing...');
+        this.statusText.setText('ECHOBOUND V0.4\nWASD: Move | Q: Echo\nEcho playing...');
       }
     }
   }
@@ -148,6 +174,25 @@ export class GameScene extends Phaser.Scene {
     doorGraphics.fillRect(4, 4, 24, 24);
     doorGraphics.generateTexture('door', 32, 32);
     doorGraphics.destroy();
+
+    // Shard collectible
+    const shardGraphics = this.make.graphics({ x: 0, y: 0 });
+    shardGraphics.fillStyle(0x88ffff);
+    shardGraphics.fillCircle(8, 8, 6);
+    shardGraphics.fillStyle(0xffffff);
+    shardGraphics.fillCircle(6, 6, 2);
+    shardGraphics.generateTexture('shard', 16, 16);
+    shardGraphics.destroy();
+
+    // Enemy
+    const enemyGraphics = this.make.graphics({ x: 0, y: 0 });
+    enemyGraphics.fillStyle(0xff4466);
+    enemyGraphics.fillRect(2, 2, 12, 12);
+    enemyGraphics.fillStyle(0xffffff);
+    enemyGraphics.fillRect(4, 4, 2, 2);
+    enemyGraphics.fillRect(10, 4, 2, 2);
+    enemyGraphics.generateTexture('enemy', 16, 16);
+    enemyGraphics.destroy();
   }
 
   private createEnvironment(): void {
@@ -229,6 +274,34 @@ export class GameScene extends Phaser.Scene {
         const plate = new PressurePlate(this, plateX, plateY);
         plate.linkDoor(door);
         this.plates.push(plate);
+      }
+    });
+  }
+
+  private placeCollectibles(): void {
+    const ts = this.worldData.tileSize;
+    this.worldData.rooms.forEach(room => {
+      if (room.type === 'empty' || room.type === 'puzzle') {
+        const count = room.type === 'puzzle' ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const x = (room.x + 2 + i * 2) * ts + 16;
+          const y = (room.y + 2) * ts + 16;
+          const shard = new Collectible(this, x, y, 'shard');
+          this.collectibles.push(shard);
+        }
+      }
+    });
+  }
+
+  private placeEnemies(): void {
+    const ts = this.worldData.tileSize;
+    this.worldData.rooms.forEach(room => {
+      if (room.type === 'empty' && room.id > 1) {
+        const x = (room.x + Math.floor(room.width / 2)) * ts + 16;
+        const y = (room.y + Math.floor(room.height / 2)) * ts + 16;
+        const enemy = new Enemy(this, x, y);
+        this.enemies.push(enemy);
+        this.physics.add.collider(enemy, this.walls);
       }
     });
   }

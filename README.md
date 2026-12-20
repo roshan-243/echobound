@@ -3,20 +3,16 @@
 Atmospheric pixel-art adventure game.  
 **Tagline:** Every action leaves an echo.
 
-## Current Status: V0.3 — Procedural World
+## Current Status: V0.4 — Gameplay
 
 ### Implemented Features
-- Phaser 3 game with responsive canvas (Phaser via CDN)
-- Playable character with four-directional movement
-- Camera following + collision
-- **Echo system**: Records last 8 seconds; press Q to spawn cyan ghost
+- Procedural seeded world generation
+- Echo system (Q to spawn cyan ghost that replays 8 seconds)
 - Pressure plates and doors
-- **Procedural world generation**:
-  - Seeded random generation (reproducible)
-  - Room templates with graph-based connectivity
-  - Puzzle rooms with plate/door pairs
-  - World validation (ensures connectivity)
-- Add `?seed=12345` to the URL to generate a specific world
+- **Collectibles**: Memory Shards that can be picked up
+- **Inventory**: Tracks collected shards (shown in UI)
+- **Enemies**: Simple patrolling Fragments in empty rooms
+- Camera, collision, responsive layout
 
 ### Controls
 - **WASD** or **Arrow Keys**: Move
@@ -29,7 +25,8 @@ npm run dev
 ```
 
 ### Live
-https://echobound-dev-org2.vercel.app
+https://echobound-dev-org2.vercel.app  
+Add `?seed=42` for a specific world.
 
 ---
 
