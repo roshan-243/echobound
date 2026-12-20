@@ -13,6 +13,7 @@ import { DialogueManager } from '../story/DialogueManager';
 import { CHAPTER_1 } from '../story/DialogueData';
 import { NPC } from '../story/NPC';
 import { TouchControls } from '../ui/TouchControls';
+import { Minimap } from '../ui/Minimap';
 import { SaveManager } from '../save/SaveManager';
 import { SoundManager } from '../audio/SoundManager';
 import { QuestTracker } from '../quests/QuestTracker';
@@ -166,6 +167,8 @@ export class GameScene extends Phaser.Scene {
       fontFamily: 'monospace',
       align: 'center'
     }).setOrigin(0.5).setScrollFactor(0).setDepth(401).setVisible(false);
+
+    this.minimap = new Minimap(this);
   }
 
   update(time: number, delta: number): void {
@@ -176,6 +179,7 @@ export class GameScene extends Phaser.Scene {
 
     this.player.update(delta, this.touchControls);
     this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction, this.player.isDashing);
+    this.minimap.update(this.worldData.tiles, this.player.x, this.player.y, this.worldData.tileSize);
 
     if (this.echoGhost.isActive()) {
       this.echoGhost.update(time);

@@ -59,6 +59,32 @@ export const CHAPTER_1: Record<string, DialogueNode> = {
       { speaker: 'Nyra', text: 'I am Nyra. I exist between the cracks. The Curator fears what we are.' },
       { speaker: 'Nyra', text: 'Listen carefully. Your echoes can open more than doors.' }
     ],
+    next: 'nyra_offer',
     flags: ['met_nyra']
+  },
+  nyra_offer: {
+    id: 'nyra_offer',
+    lines: [
+      { speaker: 'Nyra', text: 'The First Fracture left scars. Memory Shards are pieces of that moment.' },
+      { speaker: 'Nyra', text: 'Will you help me gather them, or will you leave the past sealed?' }
+    ],
+    choices: [
+      { text: 'I will help.', next: 'nyra_ally', flag: 'helping_nyra' },
+      { text: 'I need time.', next: 'nyra_wait' }
+    ]
+  },
+  nyra_ally: {
+    id: 'nyra_ally',
+    lines: [
+      { speaker: 'Nyra', text: 'Then the resonance will answer you. Seek the exit chamber when you are ready.' },
+      { speaker: 'Nyra', text: 'The Curator is watching.' }
+    ],
+    flags: ['chapter1_complete']
+  },
+  nyra_wait: {
+    id: 'nyra_wait',
+    lines: [
+      { speaker: 'Nyra', text: 'Time is already broken here. Return when you decide.' }
+    ]
   }
 };
