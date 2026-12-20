@@ -15,6 +15,7 @@ export interface WorldData {
   width: number;
   height: number;
   startRoom: Room;
+  tiles: number[][]; // 0 = wall, 1 = floor
 }
 
 export class WorldGenerator {
@@ -26,30 +27,30 @@ export class WorldGenerator {
     this.rng = this.mulberry32(this.seed);
   }
 
-  generate(roomCount: number = 8): WorldData {
+  generate(roomCount: number = 7): WorldData {
     const rooms: Room[] = [];
     const tileSize = 32;
-
-    // Generate rooms on a grid
     const gridSize = Math.ceil(Math.sqrt(roomCount));
+
+    // Place rooms on a grid with spacing for corridors
     for (let i = 0; i < roomCount; i++) {
       const gx = i % gridSize;
       const gy = Math.floor(i / gridSize);
-      const width = 8 + Math.floor(this.rng() * 6);
-      const height = 6 + Math.floor(this.rng() * 5);
+      const width = 7 + Math.floor(this.rng() * 4);
+      const height = 5 + Math.floor(this.rng() * 3);
 
       rooms.push({
         id: i,
-        x: gx * 14 + 2,
-        y: gy * 12 + 2,
+        x: gx * 16 + 3,
+        y: gy * 14 + 3,
         width,
         height,
-        type: i === 0 ? 'start' : i === roomCount - 1 ? 'exit' : (this.rng() > 0.5 ? 'puzzle' : 'empty'),
+        type: i === 0 ? 'start' : i === roomCount - 1 ? 'exit' : (this.rng() > 0.45 ? 'puzzle' : 'empty'),
         connections: []
       });
     }
 
-    // Connect rooms (simple nearest-neighbor + ensure connectivity)
+    // Build connections
     for (let i = 0; i < rooms.length; i++) {
       const neighbors = this.getNeighbors(i, rooms, gridSize);
       neighbors.forEach(n => {
@@ -59,12 +60,30 @@ export class WorldGenerator {
         }
       });
     }
-
-    // Ensure full connectivity via DFS validation
     this.ensureConnected(rooms);
 
-    const maxX = Math.max(...rooms.map(r => r.x + r.width)) + 4;
-    const maxY = Math.max(...rooms.map(r => r.y + r.height)) + 4;
+    // Create tile grid large enough for rooms + corridors
+    const maxX = Math.max(...rooms.map(r => r.x + r.width)) + 6;
+    const maxY = Math.max(...rooms.map(r => r.y + r.height)) + 6;
+    const tiles: number[][] = Array.from({ length: maxY }, () => Array(maxX).fill(0));
+
+    // Carve rooms
+    rooms.forEach(room => {
+      for (let ry = room.y; ry < room.y + room.height; ry++) {
+        for (let rx = room.x; rx < room.x + room.width; rx++) {
+          if (ry >= 0 && ry < maxY && rx >= 0 && rx < maxX) {
+            tiles[ry][rx] = 1;
+          }
+        }
+      }
+    });
+
+    // Carve corridors between connected rooms
+    rooms.forEach(room => {
+      room.connections.forEach(connId => {
+        if (connId > room.id) this.carveCorridor(tiles, room, rooms[connId]);
+      });
+    });
 
     return {
       seed: this.seed,
@@ -72,8 +91,39 @@ export class WorldGenerator {
       tileSize,
       width: maxX * tileSize,
       height: maxY * tileSize,
-      startRoom: rooms[0]
+      startRoom: rooms[0],
+      tiles
     };
+  }
+
+  private carveCorridor(tiles: number[][], a: Room, b: Room): void {
+    const ax = Math.floor(a.x + a.width / 2);
+    const ay = Math.floor(a.y + a.height / 2);
+    const bx = Math.floor(b.x + b.width / 2);
+    const by = Math.floor(b.y + b.height / 2);
+
+    // Horizontal then vertical L-shaped corridor
+    const midX = Math.floor((ax + bx) / 2);
+    this.carveLine(tiles, ax, ay, midX, ay);
+    this.carveLine(tiles, midX, ay, midX, by);
+    this.carveLine(tiles, midX, by, bx, by);
+  }
+
+  private carveLine(tiles: number[][], x1: number, y1: number, x2: number, y2: number): void {
+    const dx = Math.sign(x2 - x1);
+    const dy = Math.sign(y2 - y1);
+    let x = x1;
+    let y = y1;
+    while (x !== x2 || y !== y2) {
+      if (y >= 0 && y < tiles.length && x >= 0 && x < tiles[0].length) {
+        tiles[y][x] = 1;
+        // Widen slightly for comfortable passage
+        if (y + 1 < tiles.length) tiles[y + 1][x] = 1;
+        if (x + 1 < tiles[0].length) tiles[y][x + 1] = 1;
+      }
+      if (x !== x2) x += dx;
+      else y += dy;
+    }
   }
 
   private getNeighbors(index: number, rooms: Room[], gridSize: number): number[] {
@@ -86,7 +136,7 @@ export class WorldGenerator {
     if (gy > 0) neighbors.push(index - gridSize);
     if (gy < gridSize - 1 && index + gridSize < rooms.length) neighbors.push(index + gridSize);
 
-    return neighbors.filter(_n => this.rng() > 0.3); // randomly drop some connections
+    return neighbors.filter(_n => this.rng() > 0.25);
   }
 
   private ensureConnected(rooms: Room[]): void {
@@ -104,7 +154,6 @@ export class WorldGenerator {
       });
     }
 
-    // Connect any unvisited rooms
     rooms.forEach((room, i) => {
       if (!visited.has(i) && i > 0) {
         room.connections.push(0);

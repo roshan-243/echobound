@@ -63,6 +63,9 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, this.worldData.width, this.worldData.height);
     this.cameras.main.setZoom(1.2);
 
+    // Set physics world bounds to match generated map
+    this.physics.world.setBounds(0, 0, this.worldData.width, this.worldData.height);
+
     this.physics.add.collider(this.player, this.walls);
 
     // Echo system
@@ -288,65 +291,21 @@ export class GameScene extends Phaser.Scene {
   private createEnvironment(): void {
     this.walls = this.physics.add.staticGroup();
     const ts = this.worldData.tileSize;
-    const worldW = Math.ceil(this.worldData.width / ts);
-    const worldH = Math.ceil(this.worldData.height / ts);
+    const tiles = this.worldData.tiles;
+    const worldH = tiles.length;
+    const worldW = tiles[0].length;
 
-    // Fill floor
-    for (let x = 0; x < worldW; x++) {
-      for (let y = 0; y < worldH; y++) {
-        this.add.image(x * ts + 16, y * ts + 16, 'floor');
-      }
-    }
-
-    // Build walls around each room and corridors
-    const occupied = new Set<string>();
-    this.worldData.rooms.forEach(room => {
-      for (let rx = room.x; rx < room.x + room.width; rx++) {
-        for (let ry = room.y; ry < room.y + room.height; ry++) {
-          occupied.add(`${rx},${ry}`);
-        }
-      }
-    });
-
-    // Outer bounds and non-room tiles as walls
-    for (let x = 0; x < worldW; x++) {
-      for (let y = 0; y < worldH; y++) {
-        if (!occupied.has(`${x},${y}`)) {
-          this.walls.create(x * ts + 16, y * ts + 16, 'wall');
+    for (let y = 0; y < worldH; y++) {
+      for (let x = 0; x < worldW; x++) {
+        const px = x * ts + 16;
+        const py = y * ts + 16;
+        if (tiles[y][x] === 1) {
+          this.add.image(px, py, 'floor');
+        } else {
+          this.walls.create(px, py, 'wall');
         }
       }
     }
-
-    // Room border walls with doorways for connections
-    this.worldData.rooms.forEach(room => {
-      const doorway = new Set<string>();
-      room.connections.forEach(connId => {
-        const other = this.worldData.rooms[connId];
-        // Simple midpoint doorway
-        const mx = Math.floor((room.x + other.x) / 2);
-        const my = Math.floor((room.y + other.y) / 2);
-        doorway.add(`${mx},${my}`);
-      });
-
-      // Top and bottom walls
-      for (let rx = room.x; rx < room.x + room.width; rx++) {
-        if (!doorway.has(`${rx},${room.y}`)) {
-          this.walls.create(rx * ts + 16, room.y * ts + 16, 'wall');
-        }
-        if (!doorway.has(`${rx},${room.y + room.height - 1}`)) {
-          this.walls.create(rx * ts + 16, (room.y + room.height - 1) * ts + 16, 'wall');
-        }
-      }
-      // Side walls
-      for (let ry = room.y; ry < room.y + room.height; ry++) {
-        if (!doorway.has(`${room.x},${ry}`)) {
-          this.walls.create(room.x * ts + 16, ry * ts + 16, 'wall');
-        }
-        if (!doorway.has(`${room.x + room.width - 1},${ry}`)) {
-          this.walls.create((room.x + room.width - 1) * ts + 16, ry * ts + 16, 'wall');
-        }
-      }
-    });
   }
 
   private placePuzzles(): void {
