@@ -12,6 +12,7 @@ import { Enemy } from '../enemies/Enemy';
 import { DialogueManager } from '../story/DialogueManager';
 import { CHAPTER_1 } from '../story/DialogueData';
 import { NPC } from '../story/NPC';
+import { TouchControls } from '../ui/TouchControls';
 
 export class GameScene extends Phaser.Scene {
   private player!: any;
@@ -33,6 +34,7 @@ export class GameScene extends Phaser.Scene {
   private dialogueBox!: any;
   private dialogueText!: any;
   private choiceTexts: any[] = [];
+  private touchControls!: TouchControls;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -122,10 +124,13 @@ export class GameScene extends Phaser.Scene {
       fontFamily: 'monospace',
       wordWrap: { width: 740 }
     }).setScrollFactor(0).setDepth(201).setVisible(false);
+
+    // Touch controls (always available; useful on mobile)
+    this.touchControls = new TouchControls(this);
   }
 
   update(time: number, delta: number): void {
-    this.player.update(delta);
+    this.player.update(delta, this.touchControls);
     this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction, this.player.isDashing);
 
     if (this.echoGhost.isActive()) {
@@ -159,7 +164,8 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    if (Phaser.Input.Keyboard.JustDown(this.echoKey) && !this.dialogueManager.isActive()) {
+    const echoTrigger = Phaser.Input.Keyboard.JustDown(this.echoKey) || this.touchControls.consumeEcho();
+    if (echoTrigger && !this.dialogueManager.isActive()) {
       if (this.echoSystem.hasRecording() && !this.echoGhost.isActive()) {
         const frames = this.echoSystem.getBuffer();
         this.echoGhost.play(frames, () => {

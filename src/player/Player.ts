@@ -30,13 +30,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.spaceKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   }
 
-  update(delta: number = 16): void {
+  update(delta: number = 16, touch?: any): void {
     const body = this.body;
 
     if (this.knockbackTimer > 0) {
       this.knockbackTimer -= delta;
       this.isDashing = false;
-      return; // suppress normal movement during knockback
+      return;
     }
 
     body.setVelocity(0);
@@ -44,13 +44,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     if (this.dashCooldown > 0) this.dashCooldown -= delta;
 
-    const left = this.cursors.left.isDown || this.wasd.left.isDown;
-    const right = this.cursors.right.isDown || this.wasd.right.isDown;
-    const up = this.cursors.up.isDown || this.wasd.up.isDown;
-    const down = this.cursors.down.isDown || this.wasd.down.isDown;
+    const left = this.cursors.left.isDown || this.wasd.left.isDown || (touch && touch.left);
+    const right = this.cursors.right.isDown || this.wasd.right.isDown || (touch && touch.right);
+    const up = this.cursors.up.isDown || this.wasd.up.isDown || (touch && touch.up);
+    const down = this.cursors.down.isDown || this.wasd.down.isDown || (touch && touch.down);
 
     let moveSpeed = this.speed;
-    if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && this.dashCooldown <= 0) {
+    const dashTrigger = Phaser.Input.Keyboard.JustDown(this.spaceKey) || (touch && touch.consumeDash && touch.consumeDash());
+    if (dashTrigger && this.dashCooldown <= 0) {
       moveSpeed = this.dashSpeed;
       this.dashCooldown = 800;
       this.isDashing = true;
