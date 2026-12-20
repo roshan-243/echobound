@@ -14,6 +14,8 @@ import { CHAPTER_1 } from '../story/DialogueData';
 import { NPC } from '../story/NPC';
 import { TouchControls } from '../ui/TouchControls';
 import { SaveManager } from '../save/SaveManager';
+import { SoundManager } from '../audio/SoundManager';
+import { QuestTracker } from '../quests/QuestTracker';
 
 export class GameScene extends Phaser.Scene {
   private player!: any;
@@ -36,6 +38,9 @@ export class GameScene extends Phaser.Scene {
   private dialogueText!: any;
   private choiceTexts: any[] = [];
   private touchControls!: TouchControls;
+  private sound!: SoundManager;
+  private questTracker!: QuestTracker;
+  private questText!: any;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -99,8 +104,10 @@ export class GameScene extends Phaser.Scene {
 
     // Dialogue system
     this.dialogueManager = new DialogueManager();
-    this.dialogueManager.setOnComplete(() => {
+    this.dialogueManager.setOnComplete((flags) => {
       this.hideDialogue();
+      this.questTracker.updateFlags(flags);
+      this.updateQuestDisplay();
       this.autoSave();
     });
 
@@ -138,8 +145,13 @@ export class GameScene extends Phaser.Scene {
       wordWrap: { width: 740 }
     }).setScrollFactor(0).setDepth(201).setVisible(false);
 
-    // Touch controls (always available; useful on mobile)
+    // Touch controls
     this.touchControls = new TouchControls(this);
+
+    // Audio and quests
+    this.sound = new SoundManager(this);
+    this.questTracker = new QuestTracker(saved ? saved.flags : []);
+    this.updateQuestDisplay();
   }
 
   update(time: number, delta: number): void {
@@ -173,6 +185,10 @@ export class GameScene extends Phaser.Scene {
           this.inventory.add(type);
           this.inventoryText.setText(`Shards: ${this.inventory.get('shard')}`);
           this.cameras.main.flash(100, 136, 255, 255);
+          this.sound.playCollect();
+          const newFlag = this.questTracker.checkShardProgress(this.inventory.get('shard'));
+          if (newFlag) this.dialogueManager.addFlag(newFlag);
+          this.updateQuestDisplay();
           this.autoSave();
         }
       }
@@ -186,6 +202,7 @@ export class GameScene extends Phaser.Scene {
           this.statusText.setText('ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash | E: Talk');
         });
         this.statusText.setText('ECHOBOUND\nEcho playing...');
+        this.sound.playEcho();
       }
     }
 
@@ -325,6 +342,24 @@ export class GameScene extends Phaser.Scene {
           this.walls.create(px, py, 'wall');
         }
       }
+    }
+  }
+
+  private updateQuestDisplay(): void {
+    const active = this.questTracker.getActive();
+    const lines = active.length > 0
+      ? active.map(q => `• ${q.title}`).join('\n')
+      : 'All objectives complete';
+    if (!this.questText) {
+      this.questText = this.add.text(16, 130, lines, {
+        fontSize: '11px',
+        color: '#aaffaa',
+        fontFamily: 'monospace',
+        backgroundColor: '#000000aa',
+        padding: { x: 6, y: 3 }
+      }).setScrollFactor(0).setDepth(100);
+    } else {
+      this.questText.setText(lines);
     }
   }
 

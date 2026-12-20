@@ -60,6 +60,10 @@ export class DialogueManager {
     return this.flags.has(flag);
   }
 
+  addFlag(flag: string): void {
+    this.flags.add(flag);
+  }
+
   getFlags(): string[] {
     return Array.from(this.flags);
   }
