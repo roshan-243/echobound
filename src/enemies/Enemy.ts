@@ -18,7 +18,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   update(): void {
-    const body = this.body as Phaser.Physics.Arcade.Body;
+    const body = this.body as any;
     body.setVelocityX(this.speed * this.direction);
 
     if (Math.abs(this.x - this.startX) > this.patrolDistance) {

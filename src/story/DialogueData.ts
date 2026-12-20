@@ -10,6 +10,7 @@ export interface DialogueNode {
   lines: DialogueLine[];
   next?: string;
   flags?: string[];
+  choices?: { text: string; next: string; flag?: string }[];
 }
 
 export const CHAPTER_1: Record<string, DialogueNode> = {
