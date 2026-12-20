@@ -9,6 +9,9 @@ import { WorldGenerator, WorldData } from '../world/WorldGenerator';
 import { Inventory } from '../inventory/Inventory';
 import { Collectible } from '../inventory/Collectible';
 import { Enemy } from '../enemies/Enemy';
+import { DialogueManager } from '../story/DialogueManager';
+import { CHAPTER_1 } from '../story/DialogueData';
+import { NPC } from '../story/NPC';
 
 export class GameScene extends Phaser.Scene {
   private player!: any;
@@ -24,6 +27,12 @@ export class GameScene extends Phaser.Scene {
   private collectibles: Collectible[] = [];
   private enemies: Enemy[] = [];
   private inventoryText!: any;
+  private dialogueManager!: DialogueManager;
+  private npcs: NPC[] = [];
+  private interactKey!: any;
+  private dialogueBox!: any;
+  private dialogueText!: any;
+  private choiceTexts: any[] = [];
 
   constructor() {
     super({ key: 'GameScene' });
@@ -62,6 +71,7 @@ export class GameScene extends Phaser.Scene {
     this.echoGhost.setVisible(false);
 
     this.echoKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
+    this.interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
 
     // Place puzzles in puzzle rooms
     this.placePuzzles();
@@ -70,10 +80,15 @@ export class GameScene extends Phaser.Scene {
     this.inventory = new Inventory();
     this.placeCollectibles();
     this.placeEnemies();
+    this.placeNPCs();
+
+    // Dialogue system
+    this.dialogueManager = new DialogueManager();
+    this.dialogueManager.setOnComplete(() => this.hideDialogue());
 
     // UI
-    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash', {
-      fontSize: '13px',
+    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash | E: Talk', {
+      fontSize: '12px',
       color: '#88ffff',
       fontFamily: 'monospace',
       backgroundColor: '#000000cc',
@@ -95,6 +110,15 @@ export class GameScene extends Phaser.Scene {
       backgroundColor: '#000000aa',
       padding: { x: 6, y: 3 }
     }).setScrollFactor(0).setDepth(100);
+
+    // Dialogue box (hidden by default)
+    this.dialogueBox = this.add.rectangle(400, 520, 760, 100, 0x000000, 0.85).setScrollFactor(0).setDepth(200).setVisible(false);
+    this.dialogueText = this.add.text(30, 480, '', {
+      fontSize: '14px',
+      color: '#ffffff',
+      fontFamily: 'monospace',
+      wordWrap: { width: 740 }
+    }).setScrollFactor(0).setDepth(201).setVisible(false);
   }
 
   update(time: number, delta: number): void {
@@ -132,15 +156,60 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    if (Phaser.Input.Keyboard.JustDown(this.echoKey)) {
+    if (Phaser.Input.Keyboard.JustDown(this.echoKey) && !this.dialogueManager.isActive()) {
       if (this.echoSystem.hasRecording() && !this.echoGhost.isActive()) {
         const frames = this.echoSystem.getBuffer();
         this.echoGhost.play(frames, () => {
-          this.statusText.setText('ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash');
+          this.statusText.setText('ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash | E: Talk');
         });
         this.statusText.setText('ECHOBOUND\nEcho playing...');
       }
     }
+
+    // Interaction with NPCs
+    if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
+      if (this.dialogueManager.isActive()) {
+        const advanced = this.dialogueManager.advance();
+        if (advanced) this.showCurrentLine();
+      } else {
+        this.tryInteract();
+      }
+    }
+  }
+
+  private tryInteract(): void {
+    const nearby = this.npcs.find(npc => {
+      const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, npc.x, npc.y);
+      return dist < 48;
+    });
+    if (nearby) {
+      const key = nearby.interact();
+      if (key && CHAPTER_1[key]) {
+        this.dialogueManager.start(CHAPTER_1[key]);
+        this.showCurrentLine();
+      }
+    }
+  }
+
+  private showCurrentLine(): void {
+    const line = this.dialogueManager.getCurrentLine();
+    if (!line) {
+      this.hideDialogue();
+      return;
+    }
+    this.dialogueBox.setVisible(true);
+    this.dialogueText.setVisible(true);
+    this.dialogueText.setText(`${line.speaker}: ${line.text}`);
+    this.choiceTexts.forEach(t => t.destroy());
+    this.choiceTexts = [];
+  }
+
+  private hideDialogue(): void {
+    this.dialogueBox.setVisible(false);
+    this.dialogueText.setVisible(false);
+    this.choiceTexts.forEach(t => t.destroy());
+    this.choiceTexts = [];
+    this.statusText.setText('ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash | E: Talk');
   }
 
   private createPlaceholderAssets(): void {
@@ -204,6 +273,16 @@ export class GameScene extends Phaser.Scene {
     enemyGraphics.fillRect(10, 4, 2, 2);
     enemyGraphics.generateTexture('enemy', 16, 16);
     enemyGraphics.destroy();
+
+    // NPC
+    const npcGraphics = this.make.graphics({ x: 0, y: 0 });
+    npcGraphics.fillStyle(0x88ff88);
+    npcGraphics.fillRect(3, 2, 10, 12);
+    npcGraphics.fillStyle(0xffffff);
+    npcGraphics.fillRect(5, 4, 2, 2);
+    npcGraphics.fillRect(9, 4, 2, 2);
+    npcGraphics.generateTexture('npc', 16, 16);
+    npcGraphics.destroy();
   }
 
   private createEnvironment(): void {
@@ -315,5 +394,24 @@ export class GameScene extends Phaser.Scene {
         this.physics.add.collider(enemy, this.walls);
       }
     });
+  }
+
+  private placeNPCs(): void {
+    const ts = this.worldData.tileSize;
+    // Place Elian in the start room
+    const start = this.worldData.startRoom;
+    const elianX = (start.x + 2) * ts + 16;
+    const elianY = (start.y + Math.floor(start.height / 2)) * ts + 16;
+    const elian = new NPC(this, elianX, elianY, 'elian', 'intro');
+    this.npcs.push(elian);
+
+    // Place Nyra in an empty room further away
+    const farRoom = this.worldData.rooms.find(r => r.type === 'empty' && r.id > 2);
+    if (farRoom) {
+      const nyraX = (farRoom.x + Math.floor(farRoom.width / 2)) * ts + 16;
+      const nyraY = (farRoom.y + Math.floor(farRoom.height / 2)) * ts + 16;
+      const nyra = new NPC(this, nyraX, nyraY, 'nyra', 'nyra_first');
+      this.npcs.push(nyra);
+    }
   }
 }

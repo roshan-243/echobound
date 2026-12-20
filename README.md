@@ -3,31 +3,28 @@
 Atmospheric pixel-art adventure game.  
 **Tagline:** Every action leaves an echo.
 
-## Current Status: V0.4 — Polished Gameplay
+## Current Status: V0.5 — Story & Dialogue
 
 ### Features
 - Procedural seeded world generation (`?seed=123`)
-- Echo system: Press **Q** to spawn a translucent cyan ghost that replays your last 8 seconds
-- Pressure plates and doors
-- Memory Shards (collectibles) with inventory counter
-- Patrolling enemies with knockback on contact
-- **Dash** ability (Space key, short cooldown)
-- Camera follow, collision, responsive layout
+- Echo system (Q to spawn cyan ghost)
+- Pressure plates, doors, collectibles, inventory
+- Patrolling enemies with knockback
+- Dash ability (Space)
+- **Dialogue system** with story flags
+- **NPCs**: Elian (start room) and Nyra (later room)
+- First chapter of "The First Fracture"
+- Press **E** near an NPC to talk
 
 ### Controls
-- **WASD** or **Arrow Keys**: Move
+- **WASD** / Arrows: Move
 - **Q**: Activate Echo
 - **Space**: Dash
+- **E**: Talk to NPCs
 
 ### Live
-https://echobound.vercel.app  
-(also available at previous aliases)
-
-### Running Locally
-```bash
-npm install
-npm run dev
-```
+https://echobound-dev-org2.vercel.app  
+https://echobound-sable.vercel.app
 
 ---
 
