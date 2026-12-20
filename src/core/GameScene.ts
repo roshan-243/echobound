@@ -14,6 +14,7 @@ import { CHAPTER_1 } from '../story/DialogueData';
 import { NPC } from '../story/NPC';
 import { TouchControls } from '../ui/TouchControls';
 import { Minimap } from '../ui/Minimap';
+import { FullscreenManager } from '../ui/FullscreenManager';
 import { SaveManager } from '../save/SaveManager';
 import { SoundManager } from '../audio/SoundManager';
 import { QuestTracker } from '../quests/QuestTracker';
@@ -47,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   private pauseOverlay!: any;
   private pauseText!: any;
   private minimap!: Minimap;
+  private fullscreen!: FullscreenManager;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -175,6 +177,7 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(0.5).setScrollFactor(0).setDepth(401).setVisible(false);
 
     this.minimap = new Minimap(this);
+    this.fullscreen = new FullscreenManager(this);
   }
 
   update(time: number, delta: number): void {
