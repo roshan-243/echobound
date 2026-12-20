@@ -4,6 +4,7 @@ export interface EchoFrame {
   y: number;
   direction: string;
   dashing?: boolean;
+  interacting?: boolean;
 }
 
 export class EchoSystem {
@@ -15,11 +16,11 @@ export class EchoSystem {
 
   constructor() {}
 
-  update(time: number, x: number, y: number, direction: string, dashing: boolean = false): void {
+  update(time: number, x: number, y: number, direction: string, dashing: boolean = false, interacting: boolean = false): void {
     if (!this.recording) return;
 
     if (time - this.lastRecordTime >= this.recordInterval) {
-      this.buffer.push({ timestamp: time, x, y, direction, dashing });
+      this.buffer.push({ timestamp: time, x, y, direction, dashing, interacting });
       this.lastRecordTime = time;
 
       const cutoff = time - this.maxDuration;

@@ -21,7 +21,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as any;
     body.setVelocityX(this.speed * this.direction);
 
+    // Reverse if hitting patrol limit or blocked
     if (Math.abs(this.x - this.startX) > this.patrolDistance) {
+      this.direction *= -1;
+    }
+    if (body.blocked && (body.blocked.left || body.blocked.right)) {
       this.direction *= -1;
     }
   }

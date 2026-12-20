@@ -81,10 +81,38 @@ export const CHAPTER_1: Record<string, DialogueNode> = {
     ],
     flags: ['chapter1_complete']
   },
-  nyra_wait: {
-    id: 'nyra_wait',
+  curator_echo: {
+    id: 'curator_echo',
     lines: [
-      { speaker: 'Nyra', text: 'Time is already broken here. Return when you decide.' }
+      { speaker: 'The Curator', text: 'You disturb what should remain still.' },
+      { speaker: 'The Curator', text: 'The past is not a tool. It is a record. Leave it sealed.' },
+      { speaker: 'The Curator', text: 'Your echoes will only deepen the fracture.' }
+    ],
+    flags: ['heard_curator']
+  },
+  exit_chamber: {
+    id: 'exit_chamber',
+    lines: [
+      { speaker: 'Elian', text: 'You have reached the edge of this fracture.' },
+      { speaker: 'Elian', text: 'Beyond lies the next layer. Are you ready to step through?' }
+    ],
+    choices: [
+      { text: 'Step through.', next: 'chapter2_start', flag: 'entered_chapter2' },
+      { text: 'Not yet.', next: 'stay' }
+    ]
+  },
+  chapter2_start: {
+    id: 'chapter2_start',
+    lines: [
+      { speaker: '???', text: 'The air shifts. Another moment unfolds.' },
+      { speaker: 'Nyra', text: 'Chapter Two begins. The Curator grows stronger here.' }
+    ],
+    flags: ['chapter2_started']
+  },
+  stay: {
+    id: 'stay',
+    lines: [
+      { speaker: 'Elian', text: 'Then gather more shards. The path will wait.' }
     ]
   }
 };

@@ -3,6 +3,8 @@ export interface SaveData {
   seed: number;
   shards: number;
   flags: string[];
+  playerX?: number;
+  playerY?: number;
   timestamp: number;
 }
 

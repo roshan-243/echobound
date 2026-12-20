@@ -9,6 +9,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private knockbackTimer: number = 0;
   public direction: string = 'down';
   public isDashing: boolean = false;
+  public isInteracting: boolean = false;
   private spaceKey!: any;
 
   constructor(scene: any, x: number, y: number) {

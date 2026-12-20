@@ -23,6 +23,12 @@ export const QUESTS: Quest[] = [
     title: 'Seek Nyra',
     description: 'Find the entity called Nyra.',
     completeFlag: 'met_nyra'
+  },
+  {
+    id: 'reach_exit',
+    title: 'Reach the Exit Chamber',
+    description: 'Find the edge of the fracture.',
+    completeFlag: 'entered_chapter2'
   }
 ];
 

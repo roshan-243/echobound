@@ -72,11 +72,16 @@ export class GameScene extends Phaser.Scene {
 
     this.createEnvironment();
 
-    // Spawn player in start room
+    // Spawn player in start room (or restored position)
     const start = this.worldData.startRoom;
-    const spawnX = (start.x + start.width / 2) * this.worldData.tileSize;
-    const spawnY = (start.y + start.height / 2) * this.worldData.tileSize;
+    let spawnX = (start.x + start.width / 2) * this.worldData.tileSize;
+    let spawnY = (start.y + start.height / 2) * this.worldData.tileSize;
+    if (saved && saved.playerX && saved.playerY) {
+      spawnX = saved.playerX;
+      spawnY = saved.playerY;
+    }
     this.player = new Player(this, spawnX, spawnY);
+    (this as any).player = this.player;
 
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.cameras.main.setBounds(0, 0, this.worldData.width, this.worldData.height);
@@ -179,7 +184,7 @@ export class GameScene extends Phaser.Scene {
     if (this.paused) return;
 
     this.player.update(delta, this.touchControls);
-    this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction, this.player.isDashing);
+    this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction, this.player.isDashing, this.player.isInteracting);
     this.minimap.update(this.worldData.tiles, this.player.x, this.player.y, this.worldData.tileSize);
 
     if (this.echoGhost.isActive()) {
@@ -402,7 +407,9 @@ export class GameScene extends Phaser.Scene {
     SaveManager.save({
       seed: this.worldData.seed,
       shards: this.inventory.get('shard'),
-      flags: this.dialogueManager.getFlags()
+      flags: this.dialogueManager.getFlags(),
+      playerX: this.player.x,
+      playerY: this.player.y
     });
   }
 
