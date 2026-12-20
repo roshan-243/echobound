@@ -3,27 +3,32 @@
 Atmospheric pixel-art adventure game.  
 **Tagline:** Every action leaves an echo.
 
-## Current Status: V0.5 — Story & Dialogue
+## Current Status: V0.5 + Mobile Touch Controls
 
 ### Features
-- Procedural seeded world generation (`?seed=123`)
-- Echo system (Q to spawn cyan ghost)
-- Pressure plates, doors, collectibles, inventory
+- Procedural seeded world with carved corridors
+- Echo system (8-second recording, cyan ghost playback)
+- Pressure plates, doors (safe close), collectibles, inventory
 - Patrolling enemies with knockback
-- Dash ability (Space)
-- **Dialogue system** with story flags
-- **NPCs**: Elian (start room) and Nyra (later room)
-- First chapter of "The First Fracture"
-- Press **E** near an NPC to talk
+- Dash ability
+- **Dialogue system** with story flags, NPCs (Elian, Nyra), Chapter 1–2
+- Quest tracker, minimap, pause menu, save/load
+- **Mobile touch controls**: D-pad, Echo, Dash, Talk buttons
+- Procedural audio tones
 
 ### Controls
-- **WASD** / Arrows: Move
-- **Q**: Activate Echo
-- **Space**: Dash
-- **E**: Talk to NPCs
+**Desktop**
+- WASD / Arrows: Move
+- Q: Echo
+- Space: Dash
+- E: Talk
+- P: Pause
+
+**Mobile / Touch**
+- On-screen D-pad (bottom-left)
+- Echo, Dash, Talk buttons (bottom-right)
 
 ### Live
-https://echobound-dev-org2.vercel.app  
 https://echobound-sable.vercel.app
 
 ---

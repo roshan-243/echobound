@@ -124,7 +124,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     // UI
-    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD | Q: Echo | Space: Dash | E: Talk | P: Pause', {
+    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD | Q: Echo | Space: Dash | E: Talk | P: Pause\n(Touch buttons available)', {
       fontSize: '12px',
       color: '#88ffff',
       fontFamily: 'monospace',
@@ -235,8 +235,9 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Interaction with NPCs
-    if (Phaser.Input.Keyboard.JustDown(this.interactKey)) {
+    // Interaction with NPCs (keyboard or touch)
+    const interactTrigger = Phaser.Input.Keyboard.JustDown(this.interactKey) || this.touchControls.consumeInteract();
+    if (interactTrigger) {
       if (this.dialogueManager.isActive()) {
         const advanced = this.dialogueManager.advance();
         if (advanced) this.showCurrentLine();
