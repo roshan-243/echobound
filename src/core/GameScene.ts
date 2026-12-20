@@ -13,6 +13,7 @@ import { DialogueManager } from '../story/DialogueManager';
 import { CHAPTER_1 } from '../story/DialogueData';
 import { NPC } from '../story/NPC';
 import { TouchControls } from '../ui/TouchControls';
+import { SaveManager } from '../save/SaveManager';
 
 export class GameScene extends Phaser.Scene {
   private player!: any;
@@ -45,10 +46,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Generate procedural world
+    // Generate procedural world (prefer URL seed, then save, then random)
     const urlParams = new URLSearchParams(window.location.search);
     const seedParam = urlParams.get('seed');
-    const seed = seedParam ? parseInt(seedParam, 10) : undefined;
+    let seed = seedParam ? parseInt(seedParam, 10) : undefined;
+
+    const saved = SaveManager.load();
+    if (!seed && saved) {
+      seed = saved.seed;
+    }
 
     const generator = new WorldGenerator(seed);
     this.worldData = generator.generate(7);
@@ -83,13 +89,20 @@ export class GameScene extends Phaser.Scene {
 
     // Inventory and collectibles
     this.inventory = new Inventory();
+    if (saved) {
+      // Restore shards
+      for (let i = 0; i < saved.shards; i++) this.inventory.add('shard');
+    }
     this.placeCollectibles();
     this.placeEnemies();
     this.placeNPCs();
 
     // Dialogue system
     this.dialogueManager = new DialogueManager();
-    this.dialogueManager.setOnComplete(() => this.hideDialogue());
+    this.dialogueManager.setOnComplete(() => {
+      this.hideDialogue();
+      this.autoSave();
+    });
 
     // UI
     this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash | E: Talk', {
@@ -100,7 +113,7 @@ export class GameScene extends Phaser.Scene {
       padding: { x: 8, y: 4 }
     }).setScrollFactor(0).setDepth(100);
 
-    this.inventoryText = this.add.text(16, 70, 'Shards: 0', {
+    this.inventoryText = this.add.text(16, 70, `Shards: ${this.inventory.get('shard')}`, {
       fontSize: '12px',
       color: '#ffff88',
       fontFamily: 'monospace',
@@ -160,6 +173,7 @@ export class GameScene extends Phaser.Scene {
           this.inventory.add(type);
           this.inventoryText.setText(`Shards: ${this.inventory.get('shard')}`);
           this.cameras.main.flash(100, 136, 255, 255);
+          this.autoSave();
         }
       }
     });
@@ -312,6 +326,14 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  private autoSave(): void {
+    SaveManager.save({
+      seed: this.worldData.seed,
+      shards: this.inventory.get('shard'),
+      flags: this.dialogueManager.getFlags()
+    });
   }
 
   private placePuzzles(): void {
