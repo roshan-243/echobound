@@ -11,7 +11,11 @@ export class SoundManager {
   playTone(freq: number = 440, duration: number = 0.1, type: string = 'square'): void {
     if (!this.enabled) return;
     try {
+<<<<<<< HEAD
       const ctx = this.scene.sound?.context || new (window.AudioContext || (window as any).webkitAudioContext)();
+=======
+      const ctx = this.scene.sound.context || new (window.AudioContext || (window as any).webkitAudioContext)();
+>>>>>>> 0153fbd (Add pause menu (P) and Echo pulse effect; include SoundManager and QuestTracker)
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type;

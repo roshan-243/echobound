@@ -31,6 +31,7 @@ export class EchoGhost extends Phaser.Physics.Arcade.Sprite {
 
     this.setPosition(frames[0].x, frames[0].y);
     this.setVisible(true);
+    this.setAlpha(0.6);
   }
 
   update(time: number): void {
@@ -43,6 +44,10 @@ export class EchoGhost extends Phaser.Physics.Arcade.Sprite {
       this.finish();
       return;
     }
+
+    // Pulse alpha for visual feedback
+    const pulse = 0.45 + Math.sin(elapsed / 120) * 0.2;
+    this.setAlpha(pulse);
 
     // Find the two frames to interpolate between
     const baseTime = this.frames[0].timestamp;

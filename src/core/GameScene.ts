@@ -41,6 +41,10 @@ export class GameScene extends Phaser.Scene {
   private sound!: SoundManager;
   private questTracker!: QuestTracker;
   private questText!: any;
+  private pauseKey!: any;
+  private paused = false;
+  private pauseOverlay!: any;
+  private pauseText!: any;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -88,6 +92,7 @@ export class GameScene extends Phaser.Scene {
 
     this.echoKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
     this.interactKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.pauseKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P);
 
     // Place puzzles in puzzle rooms
     this.placePuzzles();
@@ -112,7 +117,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     // UI
-    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD: Move | Q: Echo | Space: Dash | E: Talk', {
+    this.statusText = this.add.text(16, 16, 'ECHOBOUND\nWASD | Q: Echo | Space: Dash | E: Talk | P: Pause', {
       fontSize: '12px',
       color: '#88ffff',
       fontFamily: 'monospace',
@@ -152,9 +157,23 @@ export class GameScene extends Phaser.Scene {
     this.sound = new SoundManager(this);
     this.questTracker = new QuestTracker(saved ? saved.flags : []);
     this.updateQuestDisplay();
+
+    // Pause overlay
+    this.pauseOverlay = this.add.rectangle(400, 300, 800, 600, 0x000000, 0.7).setScrollFactor(0).setDepth(400).setVisible(false);
+    this.pauseText = this.add.text(400, 280, 'PAUSED\n\nP: Resume\nQ: Echo | Space: Dash | E: Talk', {
+      fontSize: '18px',
+      color: '#88ffff',
+      fontFamily: 'monospace',
+      align: 'center'
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(401).setVisible(false);
   }
 
   update(time: number, delta: number): void {
+    if (Phaser.Input.Keyboard.JustDown(this.pauseKey)) {
+      this.togglePause();
+    }
+    if (this.paused) return;
+
     this.player.update(delta, this.touchControls);
     this.echoSystem.update(time, this.player.x, this.player.y, this.player.direction, this.player.isDashing);
 
@@ -342,6 +361,17 @@ export class GameScene extends Phaser.Scene {
           this.walls.create(px, py, 'wall');
         }
       }
+    }
+  }
+
+  private togglePause(): void {
+    this.paused = !this.paused;
+    this.pauseOverlay.setVisible(this.paused);
+    this.pauseText.setVisible(this.paused);
+    if (this.paused) {
+      this.physics.pause();
+    } else {
+      this.physics.resume();
     }
   }
 
